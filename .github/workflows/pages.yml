@@ -1,0 +1,39 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare site from zip
+        run: |
+          mkdir -p _site extracted
+          unzip -o trang-de-toan-10-ck1.zip -d extracted
+          index=$(find extracted -name index.html -printf '%d %p\n' | sort -n | head -n 1 | cut -d' ' -f2-)
+          test -n "$index"
+          dir=$(dirname "$index")
+          cp -a "$dir"/. _site/
+          ls -la _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
